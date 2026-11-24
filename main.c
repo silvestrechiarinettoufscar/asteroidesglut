@@ -449,7 +449,7 @@ void display(void)
 
     glutSwapBuffers();
 }
-//estica ou recolhe
+//ajusta o desenho quando a janela muda de tamanho
 void redimensiona(int w, int h)
 {
     glViewport(0, 0, w, h);
