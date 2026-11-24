@@ -1,7 +1,7 @@
 /*
  Silvestre Chiari Netto - 854856
- Ciclano de Tal - matrícula
- Beltrano de Tal - matrícula
+ Ciclano de Tal - matrÃ­cula
+ Beltrano de Tal - matrÃ­cula
 */
 
 #include <GL/glut.h>
@@ -18,7 +18,7 @@
 #define FRAME_MS 16
 //constantes dos asteroides
 #define QTD_ASTEROIDES 8
-#define N_VERTICES 10   //quantidade de vértices de cada asteroide novo
+#define N_VERTICES 10   //quantidade de vÃ©rtices de cada asteroide novo
 #define AREA_MINIMA 3000.0
 #define VEL_ASTEROIDE 1.5
 #define VEL_DISPARO 9.0
@@ -35,9 +35,9 @@ typedef struct vertice {
 } Vertice;
 
 typedef struct asteroide {
-    Vertice *forma;          //lista de vértices do asteroid
-    float x, y;              //posição no espaço dele
-    float direcao;           //direção dele em graus
+    Vertice *forma;          //lista de vÃ©rtices do asteroid
+    float x, y;              //posiÃ§Ã£o no espaÃ§o dele
+    float direcao;           //direÃ§Ã£o dele em graus
     float area, raio;
     int tempoEntrada;        //quando ele aparece no jogo, em ms
     struct asteroide *prox;
@@ -45,8 +45,8 @@ typedef struct asteroide {
 typedef struct {
     Asteroide *inicio, *fim;
 } FilaAsteroides;
-FilaAsteroides filaEspera;     //asteroides que ainda vão entrar em jogo
-Asteroide *emJogo = NULL;      //lista de asteroides visíveis
+FilaAsteroides filaEspera;     //asteroides que ainda vÃ£o entrar em jogo
+Asteroide *emJogo = NULL;      //lista de asteroides visÃ­veis
 //}
 //{ Nave e disparo
 typedef struct disparo {
@@ -91,7 +91,7 @@ void contorna(float *x, float *y, float margem)
     }
 }
 
-//Lista de vértices
+//Lista de vÃ©rtices
 void insereVertice(Vertice **inicio, Vertice **fim, float x, float y)
 {
     Vertice *v = (Vertice *) malloc(sizeof(Vertice));
@@ -117,7 +117,7 @@ void liberaAsteroide(Asteroide *a)
     free(a);
 }
 
-// Área do asteroide pela fórmula do cadarço
+// Ãrea do asteroide pela fÃ³rmula do cadarÃ§o
 float calculaArea(Vertice *forma)
 {
     Vertice *p, *q;
@@ -185,7 +185,7 @@ void removeEmJogo(Asteroide *a)
     }
 }
 
-//Criação dos asteroides
+//CriaÃ§Ã£o dos asteroides
 Asteroide *criaAsteroide(int tempo)
 {
     Asteroide *a = (Asteroide *) malloc(sizeof(Asteroide));
@@ -200,7 +200,7 @@ Asteroide *criaAsteroide(int tempo)
         insereVertice(&a->forma, &fim, r * cos(ang), r * sin(ang));
     }
 
-    //surge atras da borda esquerda ou inferior, indo em direção aleatória
+    //surge atras da borda esquerda ou inferior, indo em direÃ§Ã£o aleatÃ³ria
     if (rand() % 2) {
         a->x = aleatorio() * LARGURA;
         a->y = -raio;
@@ -216,7 +216,7 @@ Asteroide *criaAsteroide(int tempo)
     return a;
 }
 
-//Divisão do asteroide
+//DivisÃ£o do asteroide
 
 // Retorna a lista de vertices do asteroide cortado na  vertical
 // lado = 1 fica com a parte da direita; lado = -1, com a da esquerda
@@ -230,7 +230,7 @@ Vertice *cortaPoligono(Vertice *forma, float corte, int lado)
         if (q == NULL) {
             q = forma;
         }
-        //distâncias até o lado do corte
+        //distÃ¢ncias atÃ© o lado do corte
         distanciap = lado * (p->x - corte);
         distanciaq = lado * (q->x - corte);
         if (distanciap >= 0) {
@@ -270,7 +270,7 @@ void atingeAsteroide(Asteroide *a)
 
     removeEmJogo(a);
     if (a->area > AREA_MINIMA) {
-        //o corte passa pelo meio, média dos x dos vértices
+        //o corte passa pelo meio, mÃ©dia dos x dos vÃ©rtices
         for (v = a->forma; v != NULL; v = v->prox) {
             soma += v->x;
             n++;
@@ -282,7 +282,7 @@ void atingeAsteroide(Asteroide *a)
     liberaAsteroide(a);
 }
 
-// Testa se o ponto (px, py) está dentro do polígono do asteroide
+// Testa se o ponto (px, py) estÃ¡ dentro do polÃ­gono do asteroide
 int pontoDentro(Asteroide *a, float px, float py)
 {
     Vertice *p, *q;
@@ -330,7 +330,7 @@ Disparo *desenfileiraDisparo(FilaDisparos *f)
     d->prox = NULL;
     return d;
 }
-// atira na direção que a nave estiver apontando
+// atira na direÃ§Ã£o que a nave estiver apontando
 void atira(void)
 {
     Disparo *d = (Disparo *) malloc(sizeof(Disparo));
@@ -340,7 +340,7 @@ void atira(void)
     enfileiraDisparo(&filaDisparos, d);
 }
 
-// Cada disparo sai da fila e anda, se não acertou nada, volta ao final dela
+// Cada disparo sai da fila e anda, se nÃ£o acertou nada, volta ao final dela
 void processaDisparos(void)
 {
     int i, n = filaDisparos.tamanho;
@@ -370,7 +370,7 @@ void processaDisparos(void)
     }
 }
 
-// Atualização
+// AtualizaÃ§Ã£o
 
 void atualiza(int valor)
 {
@@ -425,7 +425,7 @@ void display(void)
     glClear(GL_COLOR_BUFFER_BIT);
     //desenhos todos em branco, nave, tiros e asteroides
     glColor3f(1, 1, 1);
-    //desenha todos os asteroides que estão no jogo
+    //desenha todos os asteroides que estÃ£o no jogo
     for (a = emJogo; a != NULL; a = a->prox) {
         glBegin(GL_LINE_LOOP);
         for (v = a->forma; v != NULL; v = v->prox) {
@@ -433,7 +433,7 @@ void display(void)
         }
         glEnd();
     }
-    //desenha os disparos que estão na tela
+    //desenha os disparos que estÃ£o na tela
     glPointSize(3);// 3 pixeis de tamanho
     glBegin(GL_POINTS);
     for (d = filaDisparos.inicio; d != NULL; d = d->prox) {
@@ -449,7 +449,7 @@ void display(void)
 
     glutSwapBuffers();
 }
-//estica ou
+//estica ou recolhe
 void redimensiona(int w, int h)
 {
     glViewport(0, 0, w, h);
@@ -500,7 +500,7 @@ int main(int argc, char **argv)
     nave.y = ALTURA / 2;
     nave.direcao = 90;
 
-    // fila com a configuração de cada asteroide e o momento em que entra em jogo
+    // fila com a configuraÃ§Ã£o de cada asteroide e o momento em que entra em jogo
     for (i = 0; i < QTD_ASTEROIDES; i++) {
         enfileiraAsteroide(&filaEspera, criaAsteroide(i * TEMP_SPAWN));
     }
@@ -510,13 +510,13 @@ int main(int argc, char **argv)
     glutInitWindowSize(LARGURA, ALTURA);
     glutCreateWindow("Asteroids");
     glClearColor(0, 0, 0, 1);
-    //registra as funções que o glut chama para cada evento
+    //registra as funÃ§Ãµes que o glut chama para cada evento
     glutDisplayFunc(display);
     glutReshapeFunc(redimensiona);
     glutKeyboardFunc(teclado);
     glutSpecialFunc(especial);
     glutSpecialUpFunc(especialSolto);
-    glutIgnoreKeyRepeat(1);//segurar espaço não dispara multiplos tiros
+    glutIgnoreKeyRepeat(1);//segurar espaÃ§o nÃ£o dispara multiplos tiros
     glutTimerFunc(FRAME_MS, atualiza, 0);
 
     glutMainLoop();
