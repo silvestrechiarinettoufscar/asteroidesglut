@@ -3,7 +3,7 @@
  Ciclano de Tal - matrícula
  Beltrano de Tal - matrícula
 */
-
+#include <stdio.h>
 #include <GL/glut.h>
 #include <stdlib.h>
 #include <math.h>
@@ -14,6 +14,10 @@
 #define PI 3.14159265358979
 #define RAD(g) ((g) * PI / 180.0)
 #define GRAUS(r) ((r) * 180.0 / PI)
+//estados do jogo
+#define JOGANDO 0
+#define DERROTA 1
+#define VITORIA 2
 //jogo atualiza a 16 ms (~60 vezes por segundo)
 #define FRAME_MS 16
 //constantes dos asteroides
@@ -27,7 +31,8 @@
 #define GIRO_NAVE 4.0   //quanto ela gira enquanto aperta uma das setas
 #define ACELERACAO 0.15
 #define ATRITO 0.99
-
+int pontos = 0;//pontuação
+int estado = JOGANDO;//estado atual 0 jogando, 1 perdeu, 2 ganhou
 //{ asteroide
 typedef struct vertice {
     float x, y;
@@ -269,7 +274,11 @@ void atingeAsteroide(Asteroide *a)
     int n = 0;
 
     removeEmJogo(a);
+    //adicona pontos ao acertar
+    pontos += a->area/2;
     if (a->area > AREA_MINIMA) {
+        //adiciona pontos ao dividir
+        pontos += a->area/2;
         //o corte passa pelo meio, média dos x dos vértices
         for (v = a->forma; v != NULL; v = v->prox) {
             soma += v->x;
@@ -301,7 +310,33 @@ int pontoDentro(Asteroide *a, float px, float py)
     }
     return dentro;
 }
+// Testa se a nave encostou em algum asteroide em jogo
+int naveColidiu(void)
+{
+    Asteroide *a;
+    float c = cos(RAD(nave.direcao)), s = sin(RAD(nave.direcao));
+    //mesmos pontos usados para desenhar a nave: bico, traseira esquerda, traseira direita e centro
+    float px[4], py[4];
+    int i;
 
+    px[0] = nave.x + 15 * c;
+    py[0] = nave.y + 15 * s;
+    px[1] = nave.x - 10 * c - 9 * s;
+    py[1] = nave.y - 10 * s + 9 * c;
+    px[2] = nave.x - 10 * c + 9 * s;
+    py[2] = nave.y - 10 * s - 9 * c;
+    px[3] = nave.x;
+    py[3] = nave.y;
+
+    for (a = emJogo; a != NULL; a = a->prox) {
+        for (i = 0; i < 4; i++) {
+            if (pontoDentro(a, px[i], py[i])) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 //Fila de disparos
 
 void enfileiraDisparo(FilaDisparos *f, Disparo *d)
@@ -378,6 +413,15 @@ void atualiza(int valor)
 
     tempoJogo += FRAME_MS;
 
+    if (estado != JOGANDO) {
+        glutPostRedisplay();
+        glutTimerFunc(FRAME_MS, atualiza, valor);
+        return;
+    }
+
+    if (filaEspera.inicio == NULL && emJogo == NULL){ //se a fila de asteroides para entrar estiver vasia, e a lista de asteroides na tela também, venceu o jogo
+            estado = VITORIA;
+    }
     // asteroides que o momento de entrar chegou saem da fila e entram na lista
     while (filaEspera.inicio != NULL && filaEspera.inicio->tempoEntrada <= tempoJogo) {
         insereEmJogo(desenfileiraAsteroide(&filaEspera));
@@ -401,18 +445,30 @@ void atualiza(int valor)
     contorna(&nave.x, &nave.y, 10);
 
     processaDisparos();
-
+    //move os asteroides
     for (a = emJogo; a != NULL; a = a->prox) {
         a->x += cos(RAD(a->direcao)) * VEL_ASTEROIDE;
         a->y += sin(RAD(a->direcao)) * VEL_ASTEROIDE;
-        //se passar de uma borda, reaparece na oposta
+        //se passarem de uma borda, reaparecem na oposta
         contorna(&a->x, &a->y, a->raio);
     }
-
+    //se a nave encostou em um asteroide, perdeu
+    if (naveColidiu()) {
+        estado = DERROTA;
+    }
     glutPostRedisplay();
     glutTimerFunc(FRAME_MS, atualiza, valor);
 }
 
+// Escreve um texto na posição (x, y) da tela
+void desenhaTexto(float x, float y, char *texto)
+{
+    glRasterPos2f(x, y);
+    while (*texto != '\0') {
+        glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *texto);
+        texto++;
+    }
+}
 // Desenha a tela
 
 void display(void)
@@ -420,6 +476,7 @@ void display(void)
     Asteroide *a;
     Vertice *v;
     Disparo *d;
+    char texto[50];
     float c = cos(RAD(nave.direcao)), s = sin(RAD(nave.direcao));
     //limpa a tela de preto a cada att
     glClear(GL_COLOR_BUFFER_BIT);
@@ -447,6 +504,15 @@ void display(void)
     glVertex2f(nave.x - 10 * c + 9 * s, nave.y - 10 * s - 9 * c);
     glEnd();
 
+    //pontuação no canto superior esquerdo
+    sprintf(texto, "Pontos: %d", pontos);
+    desenhaTexto(10, ALTURA - 25, texto);
+    //mensagem de fim de jogo
+    if (estado == DERROTA) {
+        desenhaTexto(LARGURA / 2 - 60, ALTURA / 2, "FIM DE JOGO");
+    } else if (estado == VITORIA) {
+        desenhaTexto(LARGURA / 2 - 60, ALTURA / 2, "VOCE VENCEU");
+    }
     glutSwapBuffers();
 }
 //ajusta o desenho quando a janela muda de tamanho
@@ -463,7 +529,7 @@ void redimensiona(int w, int h)
 
 void teclado(unsigned char tecla, int x, int y)
 {
-    if (tecla == ' ') {
+    if (tecla == ' ' && estado == JOGANDO) {
         atira();
     }
 }
