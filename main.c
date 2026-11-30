@@ -1,7 +1,6 @@
 /*
  Silvestre Chiari Netto - 854856
- Ciclano de Tal - matrícula
- Beltrano de Tal - matrícula
+ Rafael Marcondes Basso - 847097
 */
 #include <stdio.h>
 #include <GL/glut.h>
