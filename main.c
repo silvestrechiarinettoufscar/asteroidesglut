@@ -303,7 +303,7 @@ Vertice *cortaPoligono(Vertice *forma, float cx, float cy, float angulo, int lad
     return ini;
 }
 
-// Cria uma das metades a da direita segue para a direita e a da esquerda para a esquerda
+// Cria uma das metades
 Asteroide *criaMetade(Asteroide *orig, float cx, float cy, float angulo, int lado)
 {
     Asteroide *a = (Asteroide *) malloc(sizeof(Asteroide));
@@ -327,7 +327,6 @@ void atingeAsteroide(Asteroide *a)
     int n = 0;
 
     removeEmJogo(a);
-    //adicona pontos ao acertar
     pontos += a->area/2;
     if (a->area > AREA_MINIMA) {
         //adiciona pontos ao dividir
@@ -353,7 +352,7 @@ int pontoDentro(Asteroide *a, float px, float py)
     Vertice *p, *q;
     float lx = px - a->x, ly = py - a->y;
     int dentro = 0;
-    //percorre a lista de vérticies do asteroide
+    //percorre a lista de vértices do asteroide
     for (p = a->forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
