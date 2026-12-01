@@ -294,7 +294,7 @@ int pontoDentro(Asteroide *a, float px, float py)
     Vertice *p, *q;
     float lx = px - a->x, ly = py - a->y;
     int dentro = 0;
-    //percorre a lista de vérticies do asteroide
+    //percorre a lista de vértices do asteroide
     for (p = a->forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
