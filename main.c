@@ -294,7 +294,7 @@ int pontoDentro(Asteroide *a, float px, float py)
     Vertice *p, *q;
     float lx = px - a->x, ly = py - a->y;
     int dentro = 0;
-    //percorre a lista de verticies do asteroide
+    //percorre a lista de vérticies do asteroide
     for (p = a->forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
@@ -384,7 +384,7 @@ void processaDisparos()
 
     for (i = 0; i < n; i++) {
 
-         d = desenfileiraDisparo(&filaDisparos);
+        d = desenfileiraDisparo(&filaDisparos);
         d->x += cos(RAD(d->direcao)) * VEL_DISPARO;
         d->y += sin(RAD(d->direcao)) * VEL_DISPARO;
 
