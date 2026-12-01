@@ -24,6 +24,8 @@
 #define VEL_ASTEROIDE 1.5
 #define VEL_DISPARO 9.0
 #define TEMP_SPAWN 2000
+#define QTD_PARTICULAS 30  //quantas saem a cada acerto
+#define VIDA_PARTICULA 300  //quantos quadros cada uma dura
 //constantes da nave
 #define GIRO_NAVE 4.0   //quanto ela gira enquanto aperta uma das setas
 #define ACELERACAO 0.15
@@ -77,7 +79,59 @@ float aleatorio()
 {
     return (float)rand() / RAND_MAX;
 }
+//{ Partículas
+typedef struct particula {
+    float x, y;
+    float vx, vy;
+    int vida;                //quadros que faltam para sumir
+    struct particula *prox;
+} Particula;
+Particula *particulas = NULL;  //lista de partículas na tela
+// Cria várias partículas no ponto (x, y), cada uma indo para uma direção sorteada
+void criaParticulas(float x, float y)
+{
+    Particula *p;
+    float ang, vel;
+    int i;
 
+    for (i = 0; i < QTD_PARTICULAS; i++) {
+        p = (Particula *) malloc(sizeof(Particula));
+        ang = aleatorio() * 2 * PI;
+        vel = 1 + aleatorio() * 3;
+        p->x = x;
+        p->y = y;
+        p->vx = cos(ang) * vel;
+        p->vy = sin(ang) * vel;
+        p->vida = VIDA_PARTICULA;
+        p->prox = particulas;
+        particulas = p;
+    }
+}
+// Move as partículas e remove as que acabaram a vida
+void atualizaParticulas(void)
+{
+    Particula *p = particulas, *ant = NULL, *aux;
+
+    while (p != NULL) {
+        p->x += p->vx;
+        p->y += p->vy;
+        p->vida--;
+        if (p->vida <= 0) {
+            aux = p;
+            if (ant == NULL) {
+                particulas = p->prox;
+            } else {
+                ant->prox = p->prox;
+            }
+            p = p->prox;
+            free(aux);
+        } else {
+            ant = p;
+            p = p->prox;
+        }
+    }
+}
+//}
 //Faz o objeto reaparecer do outro lado da tela
 void contorna(float *x, float *y, float margem)
 {
@@ -220,46 +274,48 @@ Asteroide *criaAsteroide(int tempo)
 
 //Divisão do asteroide
 
-// Retorna a lista de vertices do asteroide cortado na  vertical
-// lado = 1 fica com a parte da direita; lado = -1, com a da esquerda
-Vertice *cortaPoligono(Vertice *forma, float corte, int lado)
+// Retorna a lista de vertices do asteroide cortado por uma reta que passa por (cx, cy)
+// angulo = direção perpendicular à reta de corte (0 = corte vertical)
+// lado = 1 fica com a parte para onde o angulo aponta; lado = -1, com a oposta
+Vertice *cortaPoligono(Vertice *forma, float cx, float cy, float angulo, int lado)
 {
     Vertice *ini = NULL, *fim = NULL, *p, *q;
-    float distanciap, distanciaq, y;
+    float distanciap, distanciaq, t;
+    float nx = cos(RAD(angulo)), ny = sin(RAD(angulo));
 
     for (p = forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
             q = forma;
         }
-        //distâncias até o lado do corte
-        distanciap = lado * (p->x - corte);
-        distanciaq = lado * (q->x - corte);
+        //distâncias até a reta de corte (positivo = lado que fica)
+        distanciap = lado * ((p->x - cx) * nx + (p->y - cy) * ny);
+        distanciaq = lado * ((q->x - cx) * nx + (q->y - cy) * ny);
         if (distanciap >= 0) {
             insereVertice(&ini, &fim, p->x, p->y);
         }
         if ((distanciap > 0 && distanciaq < 0) || (distanciap < 0 && distanciaq > 0)) {
             //a aresta p-q cruza a reta: insere o ponto de cruzamento
-            y = p->y + (q->y - p->y) * (corte - p->x) / (q->x - p->x);
-            insereVertice(&ini, &fim, corte, y);
+            t = distanciap / (distanciap - distanciaq);
+            insereVertice(&ini, &fim, p->x + t * (q->x - p->x), p->y + t * (q->y - p->y));
         }
     }
     return ini;
 }
 
 // Cria uma das metades a da direita segue para a direita e a da esquerda para a esquerda
-Asteroide *criaMetade(Asteroide *orig, float corte, int lado)
+Asteroide *criaMetade(Asteroide *orig, float cx, float cy, float angulo, int lado)
 {
     Asteroide *a = (Asteroide *) malloc(sizeof(Asteroide));
 
     *a = *orig;
     a->prox = NULL;
-    a->forma = cortaPoligono(orig->forma, corte, lado);
+    a->forma = cortaPoligono(orig->forma, cx, cy, angulo, lado);
     a->area = calculaArea(a->forma);
     if (lado == 1) {
-        a->direcao = 0;
+        a->direcao = angulo;
     } else {
-        a->direcao = 180;
+        a->direcao = angulo + 180;
     }
     return a;
 }
@@ -267,23 +323,26 @@ Asteroide *criaMetade(Asteroide *orig, float corte, int lado)
 void atingeAsteroide(Asteroide *a)
 {
     Vertice *v;
-    float soma = 0, corte;
+    float somaX = 0, somaY = 0, cx, cy, angulo;
     int n = 0;
 
     removeEmJogo(a);
-    //adiciona pontos ao acertar
+    //adicona pontos ao acertar
     pontos += a->area/2;
     if (a->area > AREA_MINIMA) {
         //adiciona pontos ao dividir
         pontos += a->area/2;
-        //o corte passa pelo meio, média dos x dos vértices
+        //o corte passa pelo meio (média dos vértices), com inclinação sorteada
         for (v = a->forma; v != NULL; v = v->prox) {
-            soma += v->x;
+            somaX += v->x;
+            somaY += v->y;
             n++;
         }
-        corte = soma / n;
-        insereEmJogo(criaMetade(a, corte, 1));
-        insereEmJogo(criaMetade(a, corte, -1));
+        cx = somaX / n;
+        cy = somaY / n;
+        angulo = aleatorio() * 180;
+        insereEmJogo(criaMetade(a, cx, cy, angulo, 1));
+        insereEmJogo(criaMetade(a, cx, cy, angulo, -1));
     }
     liberaAsteroide(a);
 }
@@ -294,7 +353,7 @@ int pontoDentro(Asteroide *a, float px, float py)
     Vertice *p, *q;
     float lx = px - a->x, ly = py - a->y;
     int dentro = 0;
-    //percorre a lista de vértices do asteroide
+    //percorre a lista de vérticies do asteroide
     for (p = a->forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
@@ -399,7 +458,7 @@ void processaDisparos()
         }
 
         if (alvo != NULL) {// se tiver o asteroide foi atingido
-
+            criaParticulas(d->x,d->y);
             atingeAsteroide(alvo);
             free(d);
 
@@ -426,7 +485,7 @@ void atualiza(int valor)
         glutTimerFunc(FRAME_MS, atualiza, valor);
         return;
     }
-
+    atualizaParticulas();
     if (filaEspera.inicio == NULL && emJogo == NULL){
             estado = VITORIA;
     }
@@ -485,6 +544,8 @@ void display()
     Vertice *v;
     Disparo *d;
     char texto[50];
+    Particula *p;
+    float brilho;
     float c = cos(RAD(nave.direcao)), s = sin(RAD(nave.direcao));
     //limpa a tela de preto a cada att
     glClear(GL_COLOR_BUFFER_BIT);
@@ -505,6 +566,16 @@ void display()
         glVertex2f(d->x, d->y);
     }
     glEnd();
+    //desenha as partículas, escurecendo conforme a vida acaba
+    glPointSize(2);
+    glBegin(GL_POINTS);
+    for (p = particulas; p != NULL; p = p->prox) {
+        brilho = (float)p->vida / VIDA_PARTICULA;
+        glColor3f(brilho, brilho, brilho);
+        glVertex2f(p->x, p->y);
+    }
+    glEnd();
+    glColor3f(1, 1, 1);
     //desenha a nave
     glBegin(GL_LINE_LOOP);
     glVertex2f(nave.x + 15 * c, nave.y + 15 * s);
@@ -515,6 +586,12 @@ void display()
     //pontuação no canto superior esquerdo
     sprintf(texto, "Pontos: %d", pontos);
     desenhaTexto(10, ALTURA - 25, texto);
+    if(tempoJogo < 2000){
+        desenhaTexto(10, 50, "Espaco para atirar");
+        desenhaTexto(10, 75, "Seta esquerda para girar para a esquerda");
+        desenhaTexto(10, 100,"Seta direita para girar para a direita");
+        desenhaTexto(10, 125,"Seta para cima para avancar");
+    }
     //mensagem de fim de jogo
     if (estado == DERROTA) {
         desenhaTexto(LARGURA / 2 - 60, ALTURA / 2, "FIM DE JOGO");
