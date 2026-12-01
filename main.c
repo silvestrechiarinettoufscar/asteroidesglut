@@ -7,12 +7,10 @@
 #include <stdlib.h>
 #include <math.h>
 #include <time.h>
-//constantes do jogo
 #define LARGURA 800
 #define ALTURA 600
 #define PI 3.14159265358979
 #define RAD(g) ((g) * PI / 180.0)
-#define GRAUS(r) ((r) * 180.0 / PI)
 //estados do jogo
 #define JOGANDO 0
 #define DERROTA 1
@@ -21,7 +19,7 @@
 #define FRAME_MS 16
 //constantes dos asteroides
 #define QTD_ASTEROIDES 8
-#define N_VERTICES 10   //quantidade de vértices de cada asteroide novo
+#define N_VERTICES 10
 #define AREA_MINIMA 3000.0
 #define VEL_ASTEROIDE 1.5
 #define VEL_DISPARO 9.0
@@ -39,7 +37,7 @@ typedef struct vertice {
 } Vertice;
 
 typedef struct asteroide {
-    Vertice *forma;          //lista de vértices do asteroid
+    Vertice *forma;          //lista de vértices do asteroide
     float x, y;              //posição no espaço dele
     float direcao;           //direção dele em graus
     float area, raio;
@@ -75,7 +73,7 @@ int tempoJogo = 0;
 int teclaEsq, teclaDir, teclaCima;
 
 //numero real aleatorio de 0 a 1
-float aleatorio(void)
+float aleatorio()
 {
     return (float)rand() / RAND_MAX;
 }
@@ -132,7 +130,7 @@ float calculaArea(Vertice *forma)
         if (q == NULL) {
             q = forma;
         }
-        area +=p->x * q->y - q->x * p->y;
+        area += p->x * q->y - q->x * p->y;
     }
     return fabs(area) / 2;
 }
@@ -164,7 +162,7 @@ Asteroide *desenfileiraAsteroide(FilaAsteroides *f)
     return a;
 }
 
-//Lista de asteroides em jogo
+//{ Manipulações da lista de asteroides em jogo
 
 void insereEmJogo(Asteroide *a)
 {
@@ -273,7 +271,7 @@ void atingeAsteroide(Asteroide *a)
     int n = 0;
 
     removeEmJogo(a);
-    //adicona pontos ao acertar
+    //adiciona pontos ao acertar
     pontos += a->area/2;
     if (a->area > AREA_MINIMA) {
         //adiciona pontos ao dividir
@@ -296,25 +294,25 @@ int pontoDentro(Asteroide *a, float px, float py)
     Vertice *p, *q;
     float lx = px - a->x, ly = py - a->y;
     int dentro = 0;
-
+    //percorre a lista de verticies do asteroide
     for (p = a->forma; p != NULL; p = p->prox) {
         q = p->prox;
         if (q == NULL) {
             q = a->forma;
         }
-        if ((p->y > ly) != (q->y > ly) &&
-            lx < (q->x - p->x) * (ly - p->y) / (q->y - p->y) + p->x) {
+        //verifica se o ponto cruza entre dois vertices
+        if ((p->y > ly) != (q->y > ly) && lx < (q->x - p->x) * (ly - p->y) / (q->y - p->y) + p->x) {
             dentro = !dentro;
         }
     }
     return dentro;
 }
 // Testa se a nave encostou em algum asteroide em jogo
-int naveColidiu(void)
+int naveColidiu()
 {
     Asteroide *a;
     float c = cos(RAD(nave.direcao)), s = sin(RAD(nave.direcao));
-    //mesmos pontos usados para desenhar a nave: bico, traseira esquerda, traseira direita e centro
+    //mesmos pontos usados para desenhar a nave bico, inferior esquerda, inferior direita e centro
     float px[4], py[4];
     int i;
 
@@ -327,6 +325,7 @@ int naveColidiu(void)
     px[3] = nave.x;
     py[3] = nave.y;
 
+    //percorre a lista de asteroides e verifica se algum dos pontos da nave esta em um asteroide
     for (a = emJogo; a != NULL; a = a->prox) {
         for (i = 0; i < 4; i++) {
             if (pontoDentro(a, px[i], py[i])) {
@@ -336,7 +335,8 @@ int naveColidiu(void)
     }
     return 0;
 }
-//Fila de disparos
+//}
+//{ Fila de disparos
 
 void enfileiraDisparo(FilaDisparos *f, Disparo *d)
 {
@@ -365,7 +365,7 @@ Disparo *desenfileiraDisparo(FilaDisparos *f)
     return d;
 }
 // atira na direção que a nave estiver apontando
-void atira(void)
+void atira()
 {
     Disparo *d = (Disparo *) malloc(sizeof(Disparo));
     d->direcao = nave.direcao;
@@ -375,35 +375,44 @@ void atira(void)
 }
 
 // Cada disparo sai da fila e anda, se não acertou nada, volta ao final dela
-void processaDisparos(void)
+void processaDisparos()
 {
     int i, n = filaDisparos.tamanho;
     Disparo *d;
     Asteroide *a, *alvo;
 
+
     for (i = 0; i < n; i++) {
-        d = desenfileiraDisparo(&filaDisparos);
+
+         d = desenfileiraDisparo(&filaDisparos);
         d->x += cos(RAD(d->direcao)) * VEL_DISPARO;
         d->y += sin(RAD(d->direcao)) * VEL_DISPARO;
 
         alvo = NULL;
+        //percorre a lista de asteroides para verificar se algum tem um disparo dentro
         for (a = emJogo; a != NULL && alvo == NULL; a = a->prox) {
+
             if (pontoDentro(a, d->x, d->y)) {
                 alvo = a;
+
             }
         }
 
-        if (alvo != NULL) {
+        if (alvo != NULL) {// se tiver o asteroide foi atingido
+
             atingeAsteroide(alvo);
             free(d);
-        } else if (d->x < 0 || d->x > LARGURA || d->y < 0 || d->y > ALTURA) {
-            free(d);   /* saiu da tela */
+
+        } else if(d->x < 0 || d->x > LARGURA || d->y < 0 || d->y > ALTURA){//se saiu da tela
+
+            free(d);
+
         } else {
             enfileiraDisparo(&filaDisparos, d);
         }
     }
 }
-
+//}
 // Atualização
 
 void atualiza(int valor)
@@ -418,7 +427,7 @@ void atualiza(int valor)
         return;
     }
 
-    if (filaEspera.inicio == NULL && emJogo == NULL){ //se a fila de asteroides para entrar estiver vasia, e a lista de asteroides na tela também, venceu o jogo
+    if (filaEspera.inicio == NULL && emJogo == NULL){
             estado = VITORIA;
     }
     // asteroides que o momento de entrar chegou saem da fila e entram na lista
@@ -470,7 +479,7 @@ void desenhaTexto(float x, float y, char *texto)
 }
 // Desenha a tela
 
-void display(void)
+void display()
 {
     Asteroide *a;
     Vertice *v;
