@@ -108,7 +108,7 @@ void criaParticulas(float x, float y)
     }
 }
 // Move as partículas e remove as que acabaram a vida
-void atualizaParticulas(void)
+void atualizaParticulas()
 {
     Particula *p = particulas, *ant = NULL, *aux;
 
