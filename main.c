@@ -24,6 +24,7 @@
 #define VEL_ASTEROIDE 1.5
 #define VEL_DISPARO 9.0
 #define TEMP_SPAWN 2000
+#define TEMP_TUTORIAL 8000
 #define QTD_PARTICULAS 30  //quantas saem a cada acerto
 #define VIDA_PARTICULA 300  //quantos quadros cada uma dura
 //constantes da nave
@@ -585,7 +586,7 @@ void display()
     //pontuação no canto superior esquerdo
     sprintf(texto, "Pontos: %d", pontos);
     desenhaTexto(10, ALTURA - 25, texto);
-    if(tempoJogo < 2000){
+    if(tempoJogo < TEMP_TUTORIAL){
         desenhaTexto(10, 50, "Espaco para atirar");
         desenhaTexto(10, 75, "Seta esquerda para girar para a esquerda");
         desenhaTexto(10, 100,"Seta direita para girar para a direita");
