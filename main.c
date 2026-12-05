@@ -612,14 +612,14 @@ void redimensiona(int w, int h)
 
 //{ Teclado
 
-void teclado(unsigned char tecla)
+void teclado(unsigned char tecla, int x, int y)
 {
     if (tecla == ' ' && estado == JOGANDO) {
         atira();
     }
 }
 
-void especial(int tecla)
+void especial(int tecla, int x, int y)
 {
     if (tecla == GLUT_KEY_LEFT) {
         teclaEsq = 1;
@@ -630,7 +630,7 @@ void especial(int tecla)
     }
 }
 
-void especialSolto(int tecla)
+void especialSolto(int tecla, int x, int y)
 {
     if (tecla == GLUT_KEY_LEFT) {
         teclaEsq = 0;
