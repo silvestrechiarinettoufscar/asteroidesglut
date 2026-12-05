@@ -275,9 +275,9 @@ Asteroide *criaAsteroide(int tempo)
 
 //Divisão do asteroide
 
-// Retorna a lista de vertices do asteroide cortado por uma reta que passa por (cx, cy)
-// angulo = direção perpendicular à reta de corte (0 = corte vertical)
-// lado = 1 fica com a parte para onde o angulo aponta; lado = -1, com a oposta
+//Retorna a lista de vertices do asteroide cortado por uma reta que passa por (cx, cy)
+//angulo = direção perpendicular a reta de corte (0 = corte vertical)
+//lado = 1 fica com a parte para onde o angulo aponta, lado = -1, com a oposta
 Vertice *cortaPoligono(Vertice *forma, float cx, float cy, float angulo, int lado)
 {
     Vertice *ini = NULL, *fim = NULL, *p, *q;
@@ -296,7 +296,7 @@ Vertice *cortaPoligono(Vertice *forma, float cx, float cy, float angulo, int lad
             insereVertice(&ini, &fim, p->x, p->y);
         }
         if ((distanciap > 0 && distanciaq < 0) || (distanciap < 0 && distanciaq > 0)) {
-            //a aresta p-q cruza a reta: insere o ponto de cruzamento
+            //a aresta p-q cruza a reta, insere o ponto de cruzamento
             t = distanciap / (distanciap - distanciaq);
             insereVertice(&ini, &fim, p->x + t * (q->x - p->x), p->y + t * (q->y - p->y));
         }
